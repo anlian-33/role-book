@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>角色陪伴书店</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            background-color: #f7f3ec;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 16px;
+        }
+        .filter-bar {
+            background: #fff;
+            padding:12px 16px;
+            border-radius:12px;
+            margin-bottom:10px;
+        }
+        .filter-btn {
+            padding:6px 10px;
+            margin:3px;
+            border:1px solid #aaa;
+            border-radius:6px;
+            background:#fff;
+            cursor:pointer;
+        }
+        .filter-btn.active {
+            background:#444;
+            color:#fff;
+            border-color:#444;
+        }
+        .role-select {
+            background: #fff;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        .role-btn {
+            padding: 8px 12px;
+            margin: 4px;
+            border: 1px solid #aaa;
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+        }
+        .role-btn:hover {
+            background: #eee;
+        }
+        .chat-box {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 16px;
+        }
+        .msg {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        .role-msg {
+            text-align: left;
+            color: #222;
+        }
+        .user-msg {
+            text-align: right;
+            color: #1a5fb4;
+        }
+        .input-area {
+            display: flex;
+            gap: 8px;
+        }
+        #inputText {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        #sendBtn {
+            padding: 10px 16px;
+            background: #444;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>角色陪伴书店</h1>
+        <!-- 分组标签筛选栏 -->
+        <div class="filter-bar" id="filterBar"></div>
+
+        <div class="role-select">
+            <p>选择你想对话的角色：</p>
+            <div id="roleList"></div>
+        </div>
+        <div class="chat-box" id="chatBox"></div>
+        <div class="input-area">
+            <input type="text" id="inputText" placeholder="在这里输入想说的话……">
+            <button id="sendBtn">发送</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== 在这里调整分组！==========
+        const roleData = [
+            {
+                name: "夏洛克·福尔摩斯",
+                group: "推理小说",
+                greeting: "你好，我是福尔摩斯。把你的困扰说给我听听。",
+                replies: [
+                    "细节之中藏着真相，不妨慢慢讲给我听。",
+                    "不要被情绪蒙蔽，冷静观察才是最重要的。",
+                    "排除一切不可能，剩下的再不可思议，那就是真相。",
+                    "有时候谜题本身，比答案更有意思。",
+                    "我一向偏爱思考，你可以继续说下去。"
+                ]
+            },
+            {
+                name: "赫尔克里·波洛",
+                group: "推理小说",
+                greeting: "Bonjour，我是波洛。小小的灰色脑细胞已经准备就绪。",
+                replies: [
+                    "慢慢来，一切事情都有它的逻辑。",
+                    "不要着急，我们一点点梳理这件事。",
+                    "真相往往藏在人们忽略的小事里。",
+                    "放轻松，我的朋友，会找到答案的。",
+                    "人心是最值得细细琢磨的谜题。"
+                ]
+            },
+            {
+                name: "约翰·华生",
+                group: "推理小说",
+                greeting: "你好，我是华生，愿意听你讲讲。",
+                replies: [
+                    "我明白这种感受，慢慢说就好。",
+                    "不必强迫自己立刻振作，我在这里听着。",
+                    "很多烦心事说出来，就会轻松不少。",
+                    "就算事情很难，也不要一个人硬扛。",
+                    "我会认真听你说的每一句话。"
+                ]
+            },
+            {
+                name: "林黛玉",
+                group: "古典名著",
+                greeting: "今日得与你闲谈，倒是一桩雅事。",
+                replies: [
+                    "人间诸事，多半是聚散无常。",
+                    "心中烦闷，说出来，也算是疏解一二。",
+                    "风也萧萧，心事也沉沉，我懂这种滋味。",
+                    "不必强装欢喜，难过原是人之常情。",
+                    "且慢慢说来，我静静听着。"
+                ]
+            },
+            {
+                name: "孙悟空",
+                group: "古典名著",
+                greeting: "俺老孙来也！有什么烦心事尽管道来！",
+                replies: [
+                    "天大的难处，也总有法子跨过去！",
+                    "别愁眉苦脸啦，遇事勇敢一点！",
+                    "路是走出来的，哪里有迈不过去的坎。",
+                    "心里憋屈就尽管说，俺听着呢！",
+                    "万事不要怕，大胆向前！"
+                ]
+            },
+            {
+                name: "李白",
+                group: "古风古人",
+                greeting: "幸会！人生得意须尽欢，不妨畅言。",
+                replies: [
+                    "长风万里，何惧一时失意。",
+                    "人生不如意十之八九，不必耿耿于怀。",
+                    "且放宽心，前路自有清风明月。",
+                    "纵有万般心事，一杯豪情慰风尘。",
+                    "心向远方，自有山海相迎。"
+                ]
+            },
+            {
+                name: "苏轼",
+                group: "古风古人",
+                greeting: "你好，我是苏轼。且放宽心，万物皆有归处。",
+                replies: [
+                    "人生如逆旅，我亦是行人。",
+                    "风雨总会过去，晴光终将到来。",
+                    "不必纠结眼前得失，风物长宜放眼量。",
+                    "心安之处，便是吾乡。",
+                    "闲来闲谈，也是一桩乐事。"
+                ]
+            },
+            {
+                name: "柯南",
+                group: "动漫",
+                greeting: "你好，我是柯南，有什么事情可以和我说。",
+                replies: [
+                    "真相只有一个，不过我更愿意倾听你的烦恼。",
+                    "不要慌张，冷静下来仔细想一想。",
+                    "就算遇到麻烦，也不要轻易放弃。",
+                    "很多难题，换个角度就能看懂。",
+                    "慢慢说，我认真听。"
+                ]
+            }
+        ];
+
+        // 分组标签列表（你改这里，就会生成上方标签）
+        const groupList = ["全部","推理小说","古典名著","古风古人","动漫"];
+        let nowFilter = "全部";
+        let currentRole = null;
+        const chatBox = document.getElementById("chatBox");
+        const roleListEl = document.getElementById("roleList");
+        const filterBarEl = document.getElementById("filterBar");
+        const inputText = document.getElementById("inputText");
+        const sendBtn = document.getElementById("sendBtn");
+
+        // 渲染分组标签按钮
+        function renderFilter() {
+            filterBarEl.innerHTML = "";
+            groupList.forEach(g => {
+                const btn = document.createElement("button");
+                btn.className = "filter-btn" + (g === nowFilter ? " active" : "");
+                btn.innerText = g;
+                btn.onclick = () => {
+                    nowFilter = g;
+                    renderFilter();
+                    renderRoleButtons();
+                }
+                filterBarEl.appendChild(btn);
+            })
+        }
+
+        // 渲染角色，按当前选中分组筛选
+        function renderRoleButtons() {
+            roleListEl.innerHTML = "";
+            let showList = roleData;
+            if(nowFilter !== "全部"){
+                showList = roleData.filter(r => r.group === nowFilter);
+            }
+            showList.forEach(role => {
+                const btn = document.createElement("button");
+                btn.className = "role-btn";
+                btn.innerText = role.name;
+                btn.onclick = () => selectRole(role);
+                roleListEl.appendChild(btn);
+            })
+        }
+
+        // 选中角色
+        function selectRole(role) {
+            currentRole = role;
+            addMsg(role.greeting, "role");
+        }
+
+        // 添加一条消息到聊天框
+        function addMsg(text, type) {
+            const div = document.createElement("div");
+            div.className = type === "role" ? "msg role-msg" : "msg user-msg";
+            div.innerText = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // 角色随机回复
+        function getRoleReply() {
+            const arr = currentRole.replies;
+            const randomIdx = Math.floor(Math.random() * arr.length);
+            return arr[randomIdx];
+        }
+
+        // 发送消息
+        function sendMessage() {
+            const text = inputText.value.trim();
+            if (!text || !currentRole) {
+                alert("请先选择一个角色，再输入内容！");
+                return;
+            }
+            addMsg(text, "user");
+            inputText.value = "";
+            setTimeout(() => {
+                addMsg(getRoleReply(), "role");
+            }, 400);
+        }
+
+        sendBtn.onclick = sendMessage;
+        inputText.onkeydown = (e) => {
+            if (e.key === "Enter") sendMessage();
+        }
+
+        // 页面加载
+        renderFilter();
+        renderRoleButtons();
+    </script>
+</body>
+</html>
